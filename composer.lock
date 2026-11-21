@@ -4,8 +4,46 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "19d787b700af334af9d2f8e6812f3d95",
+    "content-hash": "98b1fd856fd54476edb7ce986b7ecd24",
     "packages": [
+        {
+            "name": "ksfraser/html",
+            "version": "1.0.0",
+            "dist": {
+                "type": "path",
+                "url": "../ksf_html",
+                "reference": "b0ae06088c9d3c6f8e0fe7d16cf895653202767d"
+            },
+            "require": {
+                "php": ">=7.3"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^9.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ksfraser\\HTML\\": "src/ksfraser/HTML/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Tests\\Unit\\": "tests/Unit/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit --configuration phpunit.xml"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Simple HTML generation helpers for PHP 7.3+",
+            "transport-options": {
+                "relative": true
+            }
+        },
         {
             "name": "psr/container",
             "version": "1.1.2",

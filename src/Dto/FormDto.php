@@ -6,11 +6,6 @@ namespace ksfraser\FormBuilder\Dto;
 /**
  * FormDto — immutable value object for a form definition.
  *
- * A form is a dynamic data entry form that can contain fields from any active
- * module. On submission, the form processor stores the submission data and
- * optionally triggers post-submission actions (create lead, debtor, invoice,
- * meeting, ticket, etc.).
- *
  * @BABOK Related: FR-FB-001-001
  * @since 1.0.0
  */
@@ -18,64 +13,57 @@ class FormDto implements \JsonSerializable
 {
     public ?int $id = null;
     public string $name = '';
-    public string $slug = '';
+    public string $title = '';
     public ?string $description = null;
-    public string $status = 'draft'; // draft, active, archived
-    public bool $is_public = false;
-    public ?string $submit_button_label = null;
-    public ?string $submit_message = null;
-    public ?string $redirect_url = null;
-    public ?int $created_by = null;
+    public string $type = 'text';
+    public string $status = 'draft';
+    public ?string $source_type = null;
+    public ?string $source_field = null;
+    public bool $is_required = false;
+    public int $sort_order = 0;
+    public ?string $options_json = null;
+    public ?string $default_value = null;
+    public ?string $placeholder = null;
     public ?string $created_at = null;
-    public ?string $updated_at = null;
 
     /**
-     * @param array $data {
-     *     @var int|null id
-     *     @var string name
-     *     @var string slug
-     *     @var string|null description
-     *     @var string status
-     *     @var bool is_public
-     *     @var string|null submit_button_label
-     *     @var string|null submit_message
-     *     @var string|null redirect_url
-     *     @var int|null created_by
-     *     @var string|null created_at
-     *     @var string|null updated_at
-     * }
+     * @param array $data
      */
     public function __construct(array $data = [])
     {
-        $this->id                = $data['id'] ?? null;
-        $this->name              = $data['name'] ?? '';
-        $this->slug              = $data['slug'] ?? '';
-        $this->description       = $data['description'] ?? null;
-        $this->status            = $data['status'] ?? 'draft';
-        $this->is_public         = (bool)($data['is_public'] ?? false);
-        $this->submit_button_label = $data['submit_button_label'] ?? null;
-        $this->submit_message    = $data['submit_message'] ?? null;
-        $this->redirect_url      = $data['redirect_url'] ?? null;
-        $this->created_by        = $data['created_by'] ?? null;
-        $this->created_at        = $data['created_at'] ?? null;
-        $this->updated_at        = $data['updated_at'] ?? null;
+        $this->id             = $data['id'] ?? null;
+        $this->name           = $data['name'] ?? '';
+        $this->title          = $data['title'] ?? '';
+        $this->description    = $data['description'] ?? null;
+        $this->type           = $data['type'] ?? 'text';
+        $this->status         = $data['status'] ?? 'draft';
+        $this->source_type    = $data['source_type'] ?? null;
+        $this->source_field   = $data['source_field'] ?? null;
+        $this->is_required    = (bool)($data['is_required'] ?? false);
+        $this->sort_order     = (int)($data['sort_order'] ?? 0);
+        $this->options_json   = $data['options_json'] ?? null;
+        $this->default_value  = $data['default_value'] ?? null;
+        $this->placeholder    = $data['placeholder'] ?? null;
+        $this->created_at     = $data['created_at'] ?? null;
     }
 
     public function jsonSerialize(): array
     {
         return [
-            'id'                 => $this->id,
-            'name'               => $this->name,
-            'slug'               => $this->slug,
-            'description'        => $this->description,
-            'status'             => $this->status,
-            'is_public'          => $this->is_public,
-            'submit_button_label'=> $this->submit_button_label,
-            'submit_message'     => $this->submit_message,
-            'redirect_url'       => $this->redirect_url,
-            'created_by'         => $this->created_by,
-            'created_at'         => $this->created_at,
-            'updated_at'         => $this->updated_at,
+            'id'          => $this->id,
+            'name'        => $this->name,
+            'title'       => $this->title,
+            'description' => $this->description,
+            'type'        => $this->type,
+            'status'      => $this->status,
+            'source_type' => $this->source_type,
+            'source_field' => $this->source_field,
+            'is_required' => $this->is_required,
+            'sort_order'  => $this->sort_order,
+            'options_json' => $this->options_json,
+            'default_value' => $this->default_value,
+            'placeholder' => $this->placeholder,
+            'created_at'   => $this->created_at,
         ];
     }
 

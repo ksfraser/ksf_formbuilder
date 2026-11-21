@@ -1,12 +1,13 @@
 {
     "name": "ksfraser/ksf-formbuilder",
-    "description": "Standalone form builder business logic - dynamic forms with cross-module record population",
+    "description": "Standalone form builder business logic - forms and submissions",
     "type": "library",
     "license": "proprietary",
     "version": "1.0.0",
     "require": {
         "php": ">=7.3",
-        "psr/container": "^1.0"
+        "psr/container": "^1.0",
+        "ksfraser/html": "^1.0"
     },
     "require-dev": {
         "phpunit/phpunit": "^9.5"
@@ -25,6 +26,12 @@
         "test": "phpunit --configuration phpunit.xml"
     },
     "minimum-stability": "stable",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../ksf_html"
+        }
+    ],
     "config": {
         "platform": {
             "php": "7.4.33"
