@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace ksfraser\FormBuilder\Service;
 
 use ksfraser\FormBuilder\Dto\FormDto;
+use ksfraser\FormBuilder\Dto\FormFieldDto;
 use ksfraser\FormBuilder\Exceptions\FormBuilderException;
 
 /**
@@ -123,6 +124,144 @@ class FormService implements FormServiceInterface
         return array_values(array_filter($this->forms, function ($f) {
             return $f->status === 'active' && $f->is_public;
         }));
+    }
+
+    /**
+     * Get standard form field templates.
+     *
+     * Returns an array of FormFieldDto templates for common fields:
+     * name, email, phone, company, subject, message. Field DTOs have no
+     * form_id set — they are templates to be persisted via
+     * FormFieldService::createField() with the target form's id.
+     *
+     * @return FormFieldDto[]
+     * @since 1.0.1
+     */
+    public function getStandardFields(): array
+    {
+        return [
+            'name' => new FormFieldDto([
+                'field_name' => 'name',
+                'label' => 'Full Name',
+                'field_type' => 'text',
+                'is_required' => false,
+                'placeholder' => 'Your name',
+                'sort_order' => 0,
+            ]),
+            'email' => new FormFieldDto([
+                'field_name' => 'email',
+                'label' => 'Email',
+                'field_type' => 'email',
+                'is_required' => true,
+                'placeholder' => null,
+                'sort_order' => 1,
+            ]),
+            'phone' => new FormFieldDto([
+                'field_name' => 'phone',
+                'label' => 'Phone',
+                'field_type' => 'tel',
+                'is_required' => false,
+                'placeholder' => null,
+                'sort_order' => 2,
+            ]),
+            'company' => new FormFieldDto([
+                'field_name' => 'company',
+                'label' => 'Company',
+                'field_type' => 'text',
+                'is_required' => false,
+                'placeholder' => null,
+                'sort_order' => 3,
+            ]),
+            'subject' => new FormFieldDto([
+                'field_name' => 'subject',
+                'label' => 'Subject',
+                'field_type' => 'text',
+                'is_required' => false,
+                'placeholder' => null,
+                'sort_order' => 4,
+            ]),
+            'message' => new FormFieldDto([
+                'field_name' => 'message',
+                'label' => 'Message',
+                'field_type' => 'textarea',
+                'is_required' => false,
+                'placeholder' => null,
+                'sort_order' => 5,
+            ]),
+        ];
+    }
+
+    /**
+     * Create a contact form with standard fields.
+     *
+     * Returns form data + field data arrays ready to be persisted via
+     * FormService::createForm() and FormFieldService::createField().
+     *
+     * Fields: name, email (required), phone, subject, message.
+     *
+     * @param string $id Form slug/id
+     * @param string $name Form display name
+     * @return array ['form' => array, 'fields' => array]
+     * @since 1.0.1
+     */
+    public function createContactForm(string $id, string $name): array
+    {
+        $formData = [
+            'name' => $name,
+            'type' => 'contact',
+            'status' => 'draft',
+        ];
+        $fields = $this->getStandardFields();
+        unset($fields['company']);
+        usort($fields, fn($a, $b) => $a->sort_order <=> $b->sort_order);
+        $fieldData = [];
+        foreach ($fields as $field) {
+            $fieldData[] = $field->toArray();
+        }
+        return ['form' => $formData, 'fields' => $fieldData];
+    }
+
+    /**
+     * Create a lead form with standard fields plus a company_size dropdown.
+     *
+     * Returns form data + field data arrays ready to be persisted via
+     * FormService::createForm() and FormFieldService::createField().
+     *
+     * Fields: name, email (required), phone, company, subject, message,
+     * company_size (select).
+     *
+     * @param string $id Form slug/id
+     * @param string $name Form display name
+     * @return array ['form' => array, 'fields' => array]
+     * @since 1.0.1
+     */
+    public function createLeadForm(string $id, string $name): array
+    {
+        $formData = [
+            'name' => $name,
+            'type' => 'lead',
+            'status' => 'draft',
+        ];
+        $fields = $this->getStandardFields();
+        $fields[] = new FormFieldDto([
+            'field_name' => 'company_size',
+            'label' => 'Company Size',
+            'field_type' => 'select',
+            'is_required' => false,
+            'options_json' => json_encode([
+                ['value' => '1-10', 'label' => '1-10 employees'],
+                ['value' => '11-50', 'label' => '11-50 employees'],
+                ['value' => '51-200', 'label' => '51-200 employees'],
+                ['value' => '200+', 'label' => '200+ employees'],
+            ]),
+            'sort_order' => 6,
+        ]);
+        usort($fields, fn($a, $b) => $a->sort_order <=> $b->sort_order);
+        $fieldData = [];
+        foreach ($fields as $field) {
+            $fieldData[] = $field->toArray();
+        }
+        return ['form' => $formData, 'fields' => $fieldData];
     }
 
     private function slugify(string $name): string
