@@ -69,6 +69,16 @@ class FormActionParamServiceTest extends TestCase
         $this->assertSame('phone', $params2[0]->target_field);
     }
 
+    public function testSearchParamsByTargetField(): void
+    {
+        $this->service->createParam(['action_id' => 1, 'target_field' => 'email', 'source_field' => 'email_field']);
+        $this->service->createParam(['action_id' => 2, 'target_field' => 'email', 'source_field' => 'email_field_2']);
+        $this->service->createParam(['action_id' => 3, 'target_field' => 'phone', 'source_field' => 'phone_field']);
+
+        $params = $this->service->searchParams(['target_field' => 'email']);
+        $this->assertCount(2, $params);
+    }
+
     public function testUpdateParamSuccess(): void
     {
         $created = $this->service->createParam(['action_id' => 1, 'target_field' => 'old', 'source_field' => 'source']);

@@ -163,4 +163,58 @@ class FormSubmissionServiceTest extends TestCase
         $this->assertSame(5, $arr['submitter_id']);
         $this->assertSame('test@test.com', $arr['submitter_email']);
     }
+
+    public function testUpdateSubmission(): void
+    {
+        $created = $this->service->createSubmission(['form_id' => 1, 'submitter_id' => 1]);
+        $updated = $this->service->updateSubmission($created->id, ['status' => 'processed', 'submitter_email' => 'updated@test.com']);
+
+        $this->assertSame($created->id, $updated->id);
+        $this->assertSame('processed', $updated->status);
+        $this->assertSame('updated@test.com', $updated->submitter_email);
+    }
+
+    public function testUpdateSubmissionNotFound(): void
+    {
+        $this->expectException(FormBuilderException::class);
+        $this->expectExceptionCode(404);
+        $this->service->updateSubmission(999, ['status' => 'processed']);
+    }
+
+    public function testFormSubmissionValueDtoGetValueArrayNull(): void
+    {
+        $dto = new FormSubmissionValueDto([
+            'submission_id' => 1,
+            'field_id' => 1,
+            'value' => 'plain value',
+        ]);
+        $this->assertNull($dto->getValueArray());
+    }
+
+    public function testFormSubmissionValueDtoToArray(): void
+    {
+        $dto = new FormSubmissionValueDto([
+            'submission_id' => 1,
+            'field_id' => 2,
+            'value' => 'test value',
+            'value_json' => '["a", "b"]',
+        ]);
+        $arr = $dto->toArray();
+        $this->assertSame(1, $arr['submission_id']);
+        $this->assertSame(2, $arr['field_id']);
+        $this->assertSame('test value', $arr['value']);
+        $this->assertSame('["a", "b"]', $arr['value_json']);
+    }
+
+    public function testSearchSubmissionsBySubmitterId(): void
+    {
+        $this->service->createSubmission(['form_id' => 1, 'submitter_id' => 1]);
+        $this->service->createSubmission(['form_id' => 1, 'submitter_id' => 2]);
+        $this->service->createSubmission(['form_id' => 1, 'submitter_id' => 1]);
+
+        $results = $this->service->searchSubmissions(['submitter_id' => 1]);
+        $this->assertCount(2, $results);
+        $this->assertSame(1, $results[0]->submitter_id);
+        $this->assertSame(1, $results[1]->submitter_id);
+    }
 }

@@ -160,4 +160,58 @@ class FormServiceTest extends TestCase
         $this->assertSame('From Array', $dto->name);
         $this->assertSame('from-array', $dto->slug);
     }
+
+    public function testGetStandardFields(): void
+    {
+        $fields = $this->service->getStandardFields();
+        $this->assertArrayHasKey('name', $fields);
+        $this->assertArrayHasKey('email', $fields);
+        $this->assertArrayHasKey('phone', $fields);
+        $this->assertArrayHasKey('company', $fields);
+        $this->assertArrayHasKey('subject', $fields);
+        $this->assertArrayHasKey('message', $fields);
+        $this->assertSame('Full Name', $fields['name']->label);
+        $this->assertTrue($fields['email']->is_required);
+        $this->assertSame('email', $fields['email']->field_type);
+        $this->assertSame('textarea', $fields['message']->field_type);
+    }
+
+    public function testCreateContactForm(): void
+    {
+        $result = $this->service->createContactForm('contact-1', 'Contact Us');
+        $this->assertArrayHasKey('form', $result);
+        $this->assertArrayHasKey('fields', $result);
+        $this->assertSame('Contact Us', $result['form']['name']);
+        $this->assertSame('contact', $result['form']['type']);
+        $this->assertCount(5, $result['fields']);
+        $fieldNames = array_column($result['fields'], 'field_name');
+        $this->assertContains('name', $fieldNames);
+        $this->assertContains('email', $fieldNames);
+        $this->assertContains('phone', $fieldNames);
+        $this->assertContains('subject', $fieldNames);
+        $this->assertContains('message', $fieldNames);
+        $this->assertNotContains('company', $fieldNames);
+    }
+
+    public function testCreateLeadForm(): void
+    {
+        $result = $this->service->createLeadForm('lead-1', 'Lead Capture');
+        $this->assertArrayHasKey('form', $result);
+        $this->assertArrayHasKey('fields', $result);
+        $this->assertSame('Lead Capture', $result['form']['name']);
+        $this->assertSame('lead', $result['form']['type']);
+        $this->assertCount(7, $result['fields']);
+        $fieldNames = array_column($result['fields'], 'field_name');
+        $this->assertContains('company_size', $fieldNames);
+        $companySizeField = array_values(array_filter($result['fields'], fn($f) => $f['field_name'] === 'company_size'))[0];
+        $this->assertSame('select', $companySizeField['field_type']);
+        $options = json_decode($companySizeField['options_json'], true);
+        $this->assertCount(4, $options);
+    }
+
+    public function testSlugifyEmptyNameReturnsForm(): void
+    {
+        $dto = $this->service->createForm(['name' => '   ', 'slug' => '']);
+        $this->assertSame('form', $dto->slug);
+    }
 }

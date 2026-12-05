@@ -13,10 +13,12 @@ class FormDto implements \JsonSerializable
 {
     public ?int $id = null;
     public string $name = '';
+    public string $slug = '';
     public string $title = '';
     public ?string $description = null;
     public string $type = 'text';
     public string $status = 'draft';
+    public bool $is_public = true;
     public ?string $source_type = null;
     public ?string $source_field = null;
     public bool $is_required = false;
@@ -33,10 +35,12 @@ class FormDto implements \JsonSerializable
     {
         $this->id             = $data['id'] ?? null;
         $this->name           = $data['name'] ?? '';
+        $this->slug           = $data['slug'] ?? '';
         $this->title          = $data['title'] ?? '';
         $this->description    = $data['description'] ?? null;
         $this->type           = $data['type'] ?? 'text';
         $this->status         = $data['status'] ?? 'draft';
+        $this->is_public      = (bool)($data['is_public'] ?? true);
         $this->source_type    = $data['source_type'] ?? null;
         $this->source_field   = $data['source_field'] ?? null;
         $this->is_required    = (bool)($data['is_required'] ?? false);
@@ -52,10 +56,12 @@ class FormDto implements \JsonSerializable
         return [
             'id'          => $this->id,
             'name'        => $this->name,
+            'slug'        => $this->slug,
             'title'       => $this->title,
             'description' => $this->description,
             'type'        => $this->type,
             'status'      => $this->status,
+            'is_public'   => $this->is_public,
             'source_type' => $this->source_type,
             'source_field' => $this->source_field,
             'is_required' => $this->is_required,

@@ -168,4 +168,42 @@ class FormRendererTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;', $html);
         $this->assertStringNotContainsString('<script>', $html);
     }
+
+    public function testRenderNumberField(): void
+    {
+        $form = new FormDto(['id' => 1, 'title' => 'Test']);
+        $fields = [
+            new FormFieldDto([
+                'form_id'     => 1,
+                'field_name'  => 'age',
+                'label'       => 'Age',
+                'field_type'  => 'number',
+                'sort_order'  => 1,
+            ]),
+        ];
+
+        $html = $this->renderer->renderForm($form, $fields, 'token');
+
+        $this->assertStringContainsString('type="number"', $html);
+        $this->assertStringContainsString('name="age"', $html);
+    }
+
+    public function testRenderDateField(): void
+    {
+        $form = new FormDto(['id' => 1, 'title' => 'Test']);
+        $fields = [
+            new FormFieldDto([
+                'form_id'     => 1,
+                'field_name'  => 'dob',
+                'label'       => 'Date of Birth',
+                'field_type'  => 'date',
+                'sort_order'  => 1,
+            ]),
+        ];
+
+        $html = $this->renderer->renderForm($form, $fields, 'token');
+
+        $this->assertStringContainsString('type="date"', $html);
+        $this->assertStringContainsString('name="dob"', $html);
+    }
 }

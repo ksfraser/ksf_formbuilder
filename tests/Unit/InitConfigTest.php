@@ -50,7 +50,8 @@ class InitConfigTest extends TestCase
     private function readControlFile(string $path): array
     {
         $list = @gzopen($path, 'rb');
-        if (!$list) {
+        $isGz = $list !== false;
+        if (!$isGz) {
             $list = @fopen($path, 'r');
         }
         $this->assertNotFalse($list, "Cannot open $path");
@@ -58,9 +59,9 @@ class InitConfigTest extends TestCase
         $pkg = [];
         $key = false;
         $value = '';
-        $line = '';
         do {
-            $line = is_string($line) ? rtrim($line) : '';
+            $line = $isGz ? @gzgets($list) : @fgets($list);
+            $line = $line === false ? '' : rtrim((string) $line);
             if ($line && ctype_space($line[0])) {
                 if ($value !== '' && !is_array($value)) {
                     $value = [$value];
@@ -82,11 +83,15 @@ class InitConfigTest extends TestCase
             } else {
                 $this->fail("Config parse error on line: [$line]");
             }
-        }
+        } while (!feof($list));
         if ($key) {
             $pkg[$key] = $value;
         }
-        fclose($list);
+        if ($isGz) {
+            gzclose($list);
+        } else {
+            fclose($list);
+        }
 
         return $pkg;
     }

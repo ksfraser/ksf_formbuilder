@@ -120,6 +120,19 @@ class FormActionServiceTest extends TestCase
         $this->assertFalse($this->service->validateActionType('invalid_type'));
     }
 
+    public function testSearchActionsByIsActive(): void
+    {
+        $this->service->createAction(['form_id' => 1, 'action_type' => 'create_lead', 'is_active' => true]);
+        $this->service->createAction(['form_id' => 1, 'action_type' => 'create_ticket', 'is_active' => false]);
+        $this->service->createAction(['form_id' => 2, 'action_type' => 'create_lead', 'is_active' => true]);
+
+        $active = $this->service->searchActions(['is_active' => true]);
+        $this->assertCount(2, $active);
+
+        $inactive = $this->service->searchActions(['is_active' => false]);
+        $this->assertCount(1, $inactive);
+    }
+
     public function testDtoToArray(): void
     {
         $dto = new FormActionDto([

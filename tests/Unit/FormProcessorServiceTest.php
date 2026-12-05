@@ -275,6 +275,330 @@ class FormProcessorServiceTest extends TestCase
         $this->expectException(FormBuilderException::class);
         $this->processor->executeAction($action, $submission, []);
     }
+
+    public function testProcessSubmissionActionSkippedConditions(): void
+    {
+        $form = $this->formService->createForm([
+            'name' => 'Conditional Form',
+            'slug' => 'conditional-form',
+            'status' => 'active',
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'email',
+            'label' => 'Email',
+            'field_type' => 'email',
+            'is_required' => true,
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'opt_in',
+            'label' => 'Opt In',
+            'field_type' => 'checkbox',
+            'is_required' => false,
+        ]);
+
+        $action = $this->actionService->createAction([
+            'form_id' => $form->id,
+            'action_type' => 'create_lead',
+            'conditions_json' => json_encode([['field' => 'opt_in', 'operator' => 'equals', 'value' => 'yes']]),
+            'is_active' => true,
+        ]);
+
+        // Register a processor that would fail if called
+        $processor = new TestActionProcessor('create_lead', ['success' => true]);
+        $this->processor->registerProcessor($processor);
+
+        // opt_in is not 'yes', so conditions fail → action skipped
+        $result = $this->processor->processSubmission(
+            $form->id,
+            ['email' => 'test@test.com', 'opt_in' => 'no'],
+            ['submitter_id' => 1, 'submitter_type' => 'user', 'submitter_name' => 'Test', 'submitter_email' => 'test@test.com', 'ip_address' => '127.0.0.1']
+        );
+
+        $this->assertCount(1, $result['actions']);
+        $this->assertSame('skipped', $result['actions'][0]['status']);
+        $this->assertSame('conditions not met', $result['actions'][0]['reason']);
+    }
+
+    public function testProcessSubmissionActionError(): void
+    {
+        $form = $this->formService->createForm([
+            'name' => 'Error Form',
+            'slug' => 'error-form',
+            'status' => 'active',
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'email',
+            'label' => 'Email',
+            'field_type' => 'email',
+            'is_required' => true,
+        ]);
+
+        $action = $this->actionService->createAction([
+            'form_id' => $form->id,
+            'action_type' => 'create_lead',
+            'is_active' => true,
+        ]);
+
+        // Register a processor that throws
+        $processor = new FailingActionProcessor('create_lead');
+        $this->processor->registerProcessor($processor);
+
+        $result = $this->processor->processSubmission(
+            $form->id,
+            ['email' => 'test@test.com'],
+            ['submitter_id' => 1, 'submitter_type' => 'user', 'submitter_name' => 'Test', 'submitter_email' => 'test@test.com', 'ip_address' => '127.0.0.1']
+        );
+
+        $this->assertCount(1, $result['actions']);
+        $this->assertSame('error', $result['actions'][0]['status']);
+        $this->assertSame('create_lead', $result['actions'][0]['action_type']);
+    }
+
+    public function testProcessSubmissionConditionNotEquals(): void
+    {
+        $form = $this->formService->createForm([
+            'name' => 'Conditional Form',
+            'slug' => 'conditional-form-2',
+            'status' => 'active',
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'email',
+            'label' => 'Email',
+            'field_type' => 'email',
+            'is_required' => true,
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'status',
+            'label' => 'Status',
+            'field_type' => 'select',
+            'is_required' => false,
+        ]);
+
+        $action = $this->actionService->createAction([
+            'form_id' => $form->id,
+            'action_type' => 'create_lead',
+            'conditions_json' => json_encode([['field' => 'status', 'operator' => 'not_equals', 'value' => 'closed']]),
+            'is_active' => true,
+        ]);
+
+        $processor = new TestActionProcessor('create_lead', ['success' => true]);
+        $this->processor->registerProcessor($processor);
+
+        // status IS 'closed', so not_equals fails → action skipped
+        $result = $this->processor->processSubmission(
+            $form->id,
+            ['email' => 'test@test.com', 'status' => 'closed'],
+            ['submitter_id' => 1, 'submitter_type' => 'user', 'submitter_name' => 'Test', 'submitter_email' => 'test@test.com', 'ip_address' => '127.0.0.1']
+        );
+
+        $this->assertSame('skipped', $result['actions'][0]['status']);
+    }
+
+    public function testProcessSubmissionConditionContains(): void
+    {
+        $form = $this->formService->createForm([
+            'name' => 'Conditional Form',
+            'slug' => 'conditional-form-3',
+            'status' => 'active',
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'email',
+            'label' => 'Email',
+            'field_type' => 'email',
+            'is_required' => true,
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'notes',
+            'label' => 'Notes',
+            'field_type' => 'textarea',
+            'is_required' => false,
+        ]);
+
+        $action = $this->actionService->createAction([
+            'form_id' => $form->id,
+            'action_type' => 'create_lead',
+            'conditions_json' => json_encode([['field' => 'notes', 'operator' => 'contains', 'value' => 'urgent']]),
+            'is_active' => true,
+        ]);
+
+        $processor = new TestActionProcessor('create_lead', ['success' => true]);
+        $this->processor->registerProcessor($processor);
+
+        // notes contains 'urgent' → action executed
+        $result = $this->processor->processSubmission(
+            $form->id,
+            ['email' => 'test@test.com', 'notes' => 'this is urgent'],
+            ['submitter_id' => 1, 'submitter_type' => 'user', 'submitter_name' => 'Test', 'submitter_email' => 'test@test.com', 'ip_address' => '127.0.0.1']
+        );
+
+        $this->assertSame('success', $result['actions'][0]['status']);
+    }
+
+    public function testProcessSubmissionConditionGreaterThan(): void
+    {
+        $form = $this->formService->createForm([
+            'name' => 'Conditional Form',
+            'slug' => 'conditional-form-4',
+            'status' => 'active',
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'email',
+            'label' => 'Email',
+            'field_type' => 'email',
+            'is_required' => true,
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'amount',
+            'label' => 'Amount',
+            'field_type' => 'number',
+            'is_required' => false,
+        ]);
+
+        $action = $this->actionService->createAction([
+            'form_id' => $form->id,
+            'action_type' => 'create_lead',
+            'conditions_json' => json_encode([['field' => 'amount', 'operator' => 'greater_than', 'value' => 100]]),
+            'is_active' => true,
+        ]);
+
+        $processor = new TestActionProcessor('create_lead', ['success' => true]);
+        $this->processor->registerProcessor($processor);
+
+        // amount 150 > 100 → action executed
+        $result = $this->processor->processSubmission(
+            $form->id,
+            ['email' => 'test@test.com', 'amount' => 150],
+            ['submitter_id' => 1, 'submitter_type' => 'user', 'submitter_name' => 'Test', 'submitter_email' => 'test@test.com', 'ip_address' => '127.0.0.1']
+        );
+
+        $this->assertSame('success', $result['actions'][0]['status']);
+    }
+
+    public function testProcessSubmissionConditionNotContains(): void
+    {
+        $form = $this->formService->createForm([
+            'name' => 'Conditional Form',
+            'slug' => 'conditional-form-5',
+            'status' => 'active',
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'email',
+            'label' => 'Email',
+            'field_type' => 'email',
+            'is_required' => true,
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'notes',
+            'label' => 'Notes',
+            'field_type' => 'textarea',
+            'is_required' => false,
+        ]);
+
+        $action = $this->actionService->createAction([
+            'form_id' => $form->id,
+            'action_type' => 'create_lead',
+            'conditions_json' => json_encode([['field' => 'notes', 'operator' => 'not_contains', 'value' => 'spam']]),
+            'is_active' => true,
+        ]);
+
+        $processor = new TestActionProcessor('create_lead', ['success' => true]);
+        $this->processor->registerProcessor($processor);
+
+        // notes does not contain 'spam' → action executed
+        $result = $this->processor->processSubmission(
+            $form->id,
+            ['email' => 'test@test.com', 'notes' => 'hello world'],
+            ['submitter_id' => 1, 'submitter_type' => 'user', 'submitter_name' => 'Test', 'submitter_email' => 'test@test.com', 'ip_address' => '127.0.0.1']
+        );
+
+        $this->assertSame('success', $result['actions'][0]['status']);
+    }
+
+    public function testProcessSubmissionConditionLessThan(): void
+    {
+        $form = $this->formService->createForm([
+            'name' => 'Conditional Form',
+            'slug' => 'conditional-form-6',
+            'status' => 'active',
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'email',
+            'label' => 'Email',
+            'field_type' => 'email',
+            'is_required' => true,
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'amount',
+            'label' => 'Amount',
+            'field_type' => 'number',
+            'is_required' => false,
+        ]);
+
+        $action = $this->actionService->createAction([
+            'form_id' => $form->id,
+            'action_type' => 'create_lead',
+            'conditions_json' => json_encode([['field' => 'amount', 'operator' => 'less_than', 'value' => 50]]),
+            'is_active' => true,
+        ]);
+
+        $processor = new TestActionProcessor('create_lead', ['success' => true]);
+        $this->processor->registerProcessor($processor);
+
+        // amount 30 < 50 → action executed
+        $result = $this->processor->processSubmission(
+            $form->id,
+            ['email' => 'test@test.com', 'amount' => 30],
+            ['submitter_id' => 1, 'submitter_type' => 'user', 'submitter_name' => 'Test', 'submitter_email' => 'test@test.com', 'ip_address' => '127.0.0.1']
+        );
+
+        $this->assertSame('success', $result['actions'][0]['status']);
+    }
+
+    public function testProcessSubmissionInactiveActionSkipped(): void
+    {
+        $form = $this->formService->createForm([
+            'name' => 'Inactive Action Form',
+            'slug' => 'inactive-action',
+            'status' => 'active',
+        ]);
+        $this->fieldService->createField([
+            'form_id' => $form->id,
+            'field_name' => 'email',
+            'label' => 'Email',
+            'field_type' => 'email',
+            'is_required' => true,
+        ]);
+
+        $action = $this->actionService->createAction([
+            'form_id' => $form->id,
+            'action_type' => 'create_lead',
+            'is_active' => false,
+        ]);
+
+        $processor = new TestActionProcessor('create_lead', ['success' => true]);
+        $this->processor->registerProcessor($processor);
+
+        $result = $this->processor->processSubmission(
+            $form->id,
+            ['email' => 'test@test.com'],
+            ['submitter_id' => 1, 'submitter_type' => 'user', 'submitter_name' => 'Test', 'submitter_email' => 'test@test.com', 'ip_address' => '127.0.0.1']
+        );
+
+        $this->assertCount(0, $result['actions']);
+    }
 }
 
 class TestActionProcessor implements ActionProcessorInterface
@@ -296,5 +620,25 @@ class TestActionProcessor implements ActionProcessorInterface
     public function process(FormActionDto $action, FormSubmissionDto $submission, array $submissionValues, array $params): array
     {
         return $this->result;
+    }
+}
+
+class FailingActionProcessor implements ActionProcessorInterface
+{
+    private string $actionType;
+
+    public function __construct(string $actionType)
+    {
+        $this->actionType = $actionType;
+    }
+
+    public function getActionType(): string
+    {
+        return $this->actionType;
+    }
+
+    public function process(FormActionDto $action, FormSubmissionDto $submission, array $submissionValues, array $params): array
+    {
+        throw new FormBuilderException('simulated failure', 500);
     }
 }

@@ -173,4 +173,56 @@ class FormFieldServiceTest extends TestCase
         $this->assertSame('from_array', $dto->field_name);
         $this->assertSame('From Array', $dto->label);
     }
+
+    public function testFieldDtoGetOptionsNull(): void
+    {
+        $dto = new FormFieldDto([
+            'field_name' => 'test_field',
+            'label' => 'Test Field',
+        ]);
+        $this->assertNull($dto->getOptions());
+    }
+
+    public function testValidateFieldReferencesAllValid(): void
+    {
+        $this->service->createField(['form_id' => 1, 'field_name' => 'field1', 'label' => 'Field 1']);
+        $this->service->createField(['form_id' => 1, 'field_name' => 'field2', 'label' => 'Field 2']);
+
+        $errors = $this->service->validateFieldReferences([1, 2]);
+        $this->assertEmpty($errors);
+    }
+
+    public function testValidateFieldReferencesMissing(): void
+    {
+        $this->service->createField(['form_id' => 1, 'field_name' => 'field1', 'label' => 'Field 1']);
+
+        $errors = $this->service->validateFieldReferences([1, 999]);
+        $this->assertArrayHasKey(999, $errors);
+        $this->assertSame('Field not found', $errors[999]);
+    }
+
+    public function testSearchFieldsBySourceModule(): void
+    {
+        $this->service->createField(['form_id' => 1, 'field_name' => 'deb_email', 'label' => 'Debtor Email', 'source_module' => 'ksf_FA_Customer', 'source_field' => 'debtors_master.email', 'field_type' => 'module_link']);
+        $this->service->createField(['form_id' => 1, 'field_name' => 'crm_name', 'label' => 'CRM Name', 'source_module' => 'ksf_FA_CRM', 'source_field' => 'crm_persons.name', 'field_type' => 'module_link']);
+        $this->service->createField(['form_id' => 1, 'field_name' => 'plain_text', 'label' => 'Plain Text', 'field_type' => 'text']);
+
+        $crmFields = $this->service->searchFields(['source_module' => 'ksf_FA_CRM']);
+        $this->assertCount(1, $crmFields);
+        $this->assertSame('crm_name', $crmFields[0]->field_name);
+    }
+
+    public function testSearchFieldsByIsRequired(): void
+    {
+        $this->service->createField(['form_id' => 1, 'field_name' => 'req_field', 'label' => 'Required', 'is_required' => true]);
+        $this->service->createField(['form_id' => 1, 'field_name' => 'opt_field', 'label' => 'Optional', 'is_required' => false]);
+
+        $required = $this->service->searchFields(['is_required' => true]);
+        $this->assertCount(1, $required);
+        $this->assertSame('req_field', $required[0]->field_name);
+
+        $optional = $this->service->searchFields(['is_required' => false]);
+        $this->assertCount(1, $optional);
+        $this->assertSame('opt_field', $optional[0]->field_name);
+    }
 }
