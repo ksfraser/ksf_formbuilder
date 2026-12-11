@@ -30,3 +30,8 @@ tickets, etc.).
 ## 4. Traceability
 
 Related FR files: `FR-FB-001-001-*` through `FR-FB-001-005-*`
+
+## Relationships
+
+**Use Cases:** `ksf_formbuilder/ProjectDcs/UC-FB-001-create-form.md`, `ksf_formbuilder/ProjectDcs/UC-FB-002-submit-form.md`
+**Tests:** UAT-FB-001, UAT-FB-002, UT-FB-001-001-001

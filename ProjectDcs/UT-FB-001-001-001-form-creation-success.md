@@ -1,5 +1,7 @@
 # Unit Test Specification — FB-001-001-001: Form Creation Success
 
+@BABOK Related: UT-FB-001-001-001, UC-FB-001, BR-FB-001, FR-FB-001-001
+
 **File**: `UT-FB-001-001-001-form-creation-success.md`
 **Module**: FB (FormBuilder)
 **Parent FR**: FR-FB-001-001-form-creation
@@ -35,3 +37,9 @@ Form created successfully with auto-assigned id and timestamps.
 - `src/Service/FormService.php::createForm()`
 - `src/Dto/FormDto.php`
 - `tests/Unit/FormServiceTest.php::testCreateFormSuccess()`
+
+## Relationships
+
+**Parent:** `ksf_formbuilder/ProjectDcs/UC-FB-001-create-form.md`
+**Requirements covered:** BR-FB-001, FR-FB-001-001
+**Tests:** _none_

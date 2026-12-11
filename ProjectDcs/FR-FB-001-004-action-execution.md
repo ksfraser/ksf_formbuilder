@@ -25,3 +25,8 @@ other modules, executed via registered action processors.
 ## 3. Test Coverage
 
 Related UT files: `UT-FB-001-004-001-*` through `UT-FB-001-004-007-*`
+
+## Relationships
+
+**Use Cases:** `ksf_formbuilder/ProjectDcs/UC-FB-002-submit-form.md`
+**Tests:** UAT-FB-002

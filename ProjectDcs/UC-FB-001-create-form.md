@@ -1,5 +1,7 @@
 # Use Case — FB-001: Create Form
 
+@BABOK Related: UC-FB-001, BR-FB-001, FR-FB-001-001, FR-FB-001-002
+
 **File**: `UC-FB-001-create-form.md`
 **Module**: FB (FormBuilder)
 **Related FR**: FR-FB-001-001-form-creation
@@ -35,3 +37,10 @@
 
 - Form entity exists in system
 - Form is retrievable by id and slug
+
+## Relationships
+
+**Parent:** `ksf_formbuilder/ProjectDcs/BR-FB-001-form-builder-core.md`
+**Children:** _none_
+**Requirements covered:** BR-FB-001, FR-FB-001-001, FR-FB-001-002
+**Tests:** UAT-FB-001, UT-FB-001-001-001

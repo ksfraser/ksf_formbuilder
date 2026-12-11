@@ -28,3 +28,8 @@ and field values, execute configured post-submission actions in order.
 ## 3. Test Coverage
 
 Related UT files: `UT-FB-001-003-001-*` through `UT-FB-001-003-010-*`
+
+## Relationships
+
+**Use Cases:** `ksf_formbuilder/ProjectDcs/UC-FB-002-submit-form.md`
+**Tests:** UAT-FB-002

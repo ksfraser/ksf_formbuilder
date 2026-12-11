@@ -28,3 +28,8 @@ options, and optional links to active module records.
 ## 3. Test Coverage
 
 Related UT files: `UT-FB-001-002-001-*` through `UT-FB-001-002-010-*`
+
+## Relationships
+
+**Use Cases:** `ksf_formbuilder/ProjectDcs/UC-FB-001-create-form.md`
+**Tests:** UAT-FB-001
